@@ -60,7 +60,9 @@ function sync(){
  $("#current-stamp").src=stampUrl(stamp);
  $("#current-stamp").style.transform="rotate("+angle+"rad) scaleX("+(flip?-1:1)+")";
  $("#play").classList.toggle("running",!!playing);
- $("#play").innerHTML=icon(playing?"stop":"play")+(playing?"とめる":"うごかす");
+ const playbackLabel=playing?"とめる":"うごかす";
+ $("#play").setAttribute("aria-label",playbackLabel);
+ $("#play").innerHTML=icon(playing?"stop":"play")+playbackLabel;
  $("#studio").classList.toggle("playing",!!playing);
  for(const name of ["#tools","#favorites","#colors","#sizes"]) $(name).inert=!!playing;
 }
