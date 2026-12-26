@@ -71,6 +71,24 @@ export function lineHit(line,p,pad){
  }
  return false;
 }
+export function eraserTouches(s,{pts,size}){
+ // Test each smoothed stroke segment in stamp coordinates. The curve lies
+ // inside its control triangle; paint() cuts only the actual stroke pixels.
+ const pad=(size/2+1)/s.w,w=.5+pad,h=ratio(s)/2+pad;
+ let [x,y]=relative(pts[0],s),[cx,cy]=relative(pts[1]||pts[0],s);
+ for(let i=2;;i++){
+  const [u,v]=i<pts.length?relative(pts[i],s):[cx,cy];
+  const endX=(cx+u)/2,endY=(cy+v)/2;
+  if(Math.min(x,cx,endX)<=w&&Math.max(x,cx,endX)>=-w&&
+     Math.min(y,cy,endY)<=h&&Math.max(y,cy,endY)>=-h){
+   const dx=endX-x,dy=endY-y,limit=w*Math.abs(dy)+h*Math.abs(dx);
+   const a=x*dy-y*dx,b=cx*dy-cy*dx;
+   if(Math.min(a,b)<=limit&&Math.max(a,b)>=-limit)return true;
+  }
+  if(i>=pts.length)return false;
+  x=endX;y=endY;cx=u;cy=v;
+ }
+}
 function path(c,pts){
  c.beginPath();c.moveTo(...pts[0]);
  for(let i=1;i<pts.length-1;i++){

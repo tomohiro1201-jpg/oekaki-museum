@@ -16,11 +16,11 @@
 <title>おえかきミュージアム</title>
 <link rel="icon" href="assets/icon.png">
 <link rel="apple-touch-icon" href="assets/icon.png">
-<link rel="stylesheet" href="style.css">
-<script type="module" src="app.js?v=2"></script>
+<link rel="stylesheet" href="style.css?v=3">
+<script type="module" src="app.js?v=3"></script>
 </head>
 <body>
-<div id="studio">
+<div id="studio" aria-busy="true" inert>
 <header>
   <h1><img src="assets/stamps/turtle.png" alt=""><span>おえかき<span>ミュージアム</span></span><i aria-hidden="true">✦</i></h1>
   <div class="history">
@@ -46,7 +46,7 @@
       <canvas id="background" aria-hidden="true"></canvas>
       <canvas id="art" aria-label="おえかきのかみ" tabindex="0">指やマウスでお絵描きできます。</canvas>
     </div>
-    <div id="toast" aria-live="polite"></div>
+    <div id="toast" aria-live="polite">じゅんびちゅう…</div>
     <div id="stamp-options" class="floating" hidden>
       <img id="current-stamp" alt="">
       <button id="smaller" data-symbol="minus" aria-label="ちいさく"></button>

@@ -1,4 +1,4 @@
-import {render,paint,hits,star,clamp} from "./paint.js";
+import {render,paint,hits,star,clamp} from "./paint.js?v=3";
 import {fx} from "./sound.js";
 
 // Animate the transparent ink layer only. The scenery stays behind the eraser.

@@ -1,7 +1,7 @@
-import {stickers,papers,colors,stampUrl,bgUrl,still,train,clamp,image,preload,paper,relative,world,hits,lineHit,paint,render,thumbnail} from "./paint.js";
+import {stickers,papers,colors,stampUrl,bgUrl,still,train,clamp,image,preload,paper,relative,world,hits,lineHit,eraserTouches,paint,render,thumbnail} from "./paint.js?v=3";
 import {icon,crayon} from "./icons.js";
-import {openShelf,keep,remove,uid} from "./shelf.js";
-import {perform} from "./show.js";
+import {openShelf,readArchive,saveDraft,keep,renamePicture,remove,uid} from "./shelf.js?v=3";
+import {perform} from "./show.js?v=3";
 import {fx,mute,ready} from "./sound.js";
 import {examples} from "./examples.js";
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
@@ -25,7 +25,7 @@ function toast(t,d=1900){
 }
 function problem(){failure=true;toast("このブラウザには保存できません。絵は画像で残せます。",4400)}
 function storeDraft(){
- keep({id:"draft",when:Date.now(),page}).catch(problem);
+ saveDraft(page).catch(problem);
 }
 function symbol(name){return icon(name)}
 function press(button,active){button.setAttribute("aria-pressed",String(active))}
@@ -230,7 +230,7 @@ art.addEventListener("pointerup",e=>{
   if(o.type==="erase"){
    // Save the stamp's transform at erasure time. A cut follows that
    // stamp when it moves, without cutting a hole in a passing vehicle.
-   o.poses=page.items.filter(s=>s.k&&o.pts.some(p=>hits(s,p,o.size*0.6))).map(({id,x,y,w,flip,r})=>({id,x,y,w,flip,r}));
+   o.poses=page.items.filter(s=>s.k&&eraserTouches(s,o)).map(({id,x,y,w,flip,r})=>({id,x,y,w,flip,r}));
   }
   edit({...page,items:[...page.items,o]});
  }else if(a.kind==="stamp"){
@@ -246,9 +246,17 @@ let saving=false;
 async function archivePicture(entry,rename=false){
  if(saving)return false;
  saving=true;dialog.inert=true;
- let failed=false;
- try{await keep(entry)}catch{failed=true;failure=true}
+ let failed=false,missing=false;
+ try{
+  if(rename)missing=!(await renamePicture(entry.id,entry.title));
+  else await keep(entry);
+ }catch{failed=true;failure=true}
  finally{saving=false;dialog.inert=false}
+ if(missing){
+  panel("この絵はすでに削除されました");
+  buttons().append(action("いちらん",gallery,"museum","pill"));
+  return false;
+ }
  if(failed){
   panel("ほぞんできませんでした");
   content.append(el("p","いまの絵はそのままです。ブラウザの空き容量や設定を確認するか、画像で保存してください。"));
@@ -346,8 +354,12 @@ function finish(){
  input.onkeydown=e=>{if(!e.isComposing&&e.key==="Enter")save.click()};
  hint("絵はこのブラウザに保存します。お名前などの個人情報は書かないでください。")
 }
-function gallery(){
+async function gallery(){
  panel("はくぶつかん",true);
+ const view=modalId;
+ // Finished pictures are shared by tabs. Refresh when opening the museum.
+ try{archive=await readArchive()}catch{failure=true}
+ if(view!==modalId)return;
  const grid=el("div","","grid");
  const create=action("あたらしくかく",()=>{
   if(page.items.length||page.bg!=="white"){
@@ -504,9 +516,9 @@ function setup(){
 }
 setup();
 try{
- const entries=await openShelf();
- archive=entries.filter(o=>o.id!=="draft");
- const previous=entries.find(o=>o.id==="draft");
+ const previous=await openShelf();
  if(previous){page=previous.page;redraw()}
 }catch{problem()}
 locked=false;
+$("#studio").inert=false;
+$("#studio").setAttribute("aria-busy","false");
