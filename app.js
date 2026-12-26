@@ -1,6 +1,6 @@
 import {stickers,papers,colors,stampUrl,bgUrl,still,train,clamp,image,preload,paper,relative,world,hits,lineHit,eraserTouches,paint,render,thumbnail} from "./paint.js?v=3";
 import {icon,crayon} from "./icons.js";
-import {openShelf,readArchive,saveDraft,keep,renamePicture,remove,uid} from "./shelf.js?v=3";
+import {openShelf,readArchive,saveDraft,keep,renamePicture,remove,uid} from "./shelf.js?v=4";
 import {perform} from "./show.js?v=3";
 import {fx,mute,ready} from "./sound.js";
 import {examples} from "./examples.js";

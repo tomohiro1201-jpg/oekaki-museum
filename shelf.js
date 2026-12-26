@@ -3,7 +3,7 @@ let db, useStorage=false;
 const key="oekaki-museum-1:";
 const tabKey=key+"paper";
 const isDraft=id=>id==="draft"||id.startsWith("draft:");
-let draftId;
+let draftId,ownsPaper=()=>true;
 function query(action,entry,id){
  return new Promise((resolve,reject)=>{
   if(useStorage){
@@ -67,23 +67,23 @@ function claim(id){
   }).catch(reject);
  });
 }
-// Some browsers support cross-tab messages but do not offer Web Locks.
-// Ask only for occupied paper IDs. Drawings stay in browser storage.
-async function availablePaper(candidates,fresh){
- const channel=new BroadcastChannel(tabKey);
- const busy=new Set();
- let chosen;
- channel.onmessage=({data})=>{
-  if(data==="occupied?")channel.postMessage(chosen?[chosen]:candidates);
-  else if(Array.isArray(data))for(const id of data)busy.add(id);
- };
- if(candidates.length){
-  channel.postMessage("occupied?");
-  await new Promise(resolve=>setTimeout(resolve,160));
+// Older browsers: a busy or suspended tab may not answer a message in
+// time. Keep a separate ownership marker and verify it before each write.
+function reservePaper(candidates,fresh){
+ const token=uid();
+ for(const id of [...candidates,fresh]){
+  const slot="oekaki-open:"+id;
+  if(localStorage.getItem(slot))continue;
+  localStorage.setItem(slot,token);
+  const mine=()=>localStorage.getItem(slot)===token;
+  if(!mine())continue;
+  ownsPaper=mine;
+  window.addEventListener("pagehide",e=>{
+   if(!e.persisted&&mine())localStorage.removeItem(slot);
+  });
+  return id;
  }
- chosen=candidates.find(id=>!busy.has(id))||fresh;
- window.addEventListener("pagehide",e=>{if(!e.persisted)channel.close()});
- return chosen;
+ return "draft:"+uid();
 }
 async function chooseDraft(drafts){
  let remembered;
@@ -99,8 +99,8 @@ async function chooseDraft(drafts){
    if(await claim(fresh))return fresh;
   }
  }catch{/* Private browsing can deny Web Locks. */}
- try{if("BroadcastChannel" in window)return await availablePaper(candidates,fresh)}catch{}
- // With both coordination APIs disabled, avoid sharing another tab's key.
+ try{return reservePaper(candidates,fresh)}catch{}
+ // If storage is restricted too, only reuse a key on a real reload.
  if(remembered&&performance.getEntriesByType("navigation")[0]?.type==="reload")return remembered;
  return fresh;
 }
@@ -133,6 +133,10 @@ export async function openShelf(){
 }
 export async function saveDraft(page){
  if(!draftId)throw new Error("No draft storage");
+ if(!ownsPaper()){
+  draftId=reservePaper([],"draft:"+uid());
+  try{sessionStorage.setItem(tabKey,draftId)}catch{}
+ }
  if(!page.items.length&&page.bg==="white")return remove(draftId);
  return keep({id:draftId,when:Date.now(),page});
 }
